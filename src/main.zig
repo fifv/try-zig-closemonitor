@@ -3,7 +3,7 @@ const toWinStr = std.unicode.utf8ToUtf16LeStringLiteral;
 
 pub fn main() void {
     try directlyIncludeWindowsH();
-    try tryWin32();
+    // try tryWin32();
 }
 
 fn directlyIncludeWindowsH() !void {
@@ -56,6 +56,28 @@ fn directlyIncludeWindowsH() !void {
 
     //     _ = windows.PostMessageA(hwnd_broadcast, windows.WM_SYSCOMMAND, windows.SC_MONITORPOWER, 2);
     // }
+
+    ////
+
+
+    if (false) {
+
+        // 1. Turn off displays
+        _ = windows.SendMessageTimeoutA(
+            windows.HWND_BROADCAST,
+            windows.WM_SYSCOMMAND,
+            windows.SC_MONITORPOWER,
+            2,
+            windows.SMTO_ABORTIFHUNG,
+            10000,
+            null,
+        );
+
+        // 2. Prevent instant wake
+        _ = windows.BlockInput(1);
+        windows.Sleep(800);
+        _ = windows.BlockInput(0);
+    }
 }
 
 fn tryWin32() !void {
