@@ -2,20 +2,59 @@ const std = @import("std");
 const toWinStr = std.unicode.utf8ToUtf16LeStringLiteral;
 
 pub fn main() void {
+    // try initWin32Console();
+    try initWin32Console2();
+    std.log.debug("Hi", .{});
     try directlyIncludeWindowsH();
     // try tryWin32();
 }
 
+fn initWin32Console() !void {
+    const windows = @import("windows");
+    _ = windows.SetProcessDpiAwarenessContext(windows.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    if (windows.AttachConsole(windows.ATTACH_PARENT_PROCESS) != 0) {
+        var fp: *windows.FILE = undefined;
+        windows.freopen_s(@ptrCast(&fp), "CONOUT$", "w", windows.stdout);
+    }
+}
+
+//* it works?!
+fn initWin32Console2() !void {
+    const windows = @import("windows");
+    if (windows.AttachConsole(windows.ATTACH_PARENT_PROCESS) != 0) {
+        const GENERIC_WRITE: windows.DWORD = 0x40000000;
+        const FILE_SHARE_WRITE: windows.DWORD = 0x00000002;
+        const OPEN_EXISTING: windows.DWORD = 3;
+        const STD_OUTPUT_HANDLE: windows.DWORD = @bitCast(@as(i32, -11));
+
+        const conout_handle = windows.CreateFileA(
+            "CONOUT$",
+            GENERIC_WRITE,
+            FILE_SHARE_WRITE,
+            null,
+            OPEN_EXISTING,
+            0,
+            null,
+        );
+
+        if (conout_handle != windows.INVALID_HANDLE_VALUE) {
+            _ = windows.SetStdHandle(STD_OUTPUT_HANDLE, conout_handle);
+        }
+    }
+}
+
 fn directlyIncludeWindowsH() !void {
-    const windows = @cImport({
-        // OH!!! THIS!!!!!
-        // if not define NO_STRICT, the HWND is a pointer to a larger struct
-        // which seems IMPOSSIBLE to case a odd number windows.HWND_BROADCAST (0xFFFF) to the pointer
-        // but NO_STRICT make HWND just a ?*anyopaque
-        @cDefine("NO_STRICT", "1");
-        @cDefine("WIN32_LEAN_AND_MEAN", "1");
-        @cInclude("windows.h");
-    });
+    // const windows = @cImport({
+    //     // OH!!! THIS!!!!!
+    //     // if not define NO_STRICT, the HWND is a pointer to a larger struct
+    //     // which seems IMPOSSIBLE to case a odd number windows.HWND_BROADCAST (0xFFFF) to the pointer
+    //     // but NO_STRICT make HWND just a ?*anyopaque
+    //     @cDefine("NO_STRICT", "1");
+    //     @cDefine("WIN32_LEAN_AND_MEAN", "1");
+    //     @cInclude("windows.h");
+    // });
+    //* windows.h cost 427KB on small
+    const windows = @import("windows");
     std.debug.print("align of windows.HWND: {}, which is {s}\n", .{ @alignOf(windows.HWND), @typeName(windows.HWND) });
     std.debug.print("align of ?*anyopaque: {}, which is {s}\n", .{ @alignOf(?*anyopaque), @typeName(?*anyopaque) });
 
