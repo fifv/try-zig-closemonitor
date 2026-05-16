@@ -2,10 +2,10 @@ const std = @import("std");
 const toWinStr = std.unicode.utf8ToUtf16LeStringLiteral;
 
 pub fn main() void {
-    // try initWin32Console();
-    try initWin32Console2();
+    try initWin32Console();
+    // try initWin32Console2();
     std.log.debug("Hi", .{});
-    try directlyIncludeWindowsH();
+    // try directlyIncludeWindowsH();
     // try tryWin32();
 }
 
@@ -14,7 +14,15 @@ fn initWin32Console() !void {
     _ = windows.SetProcessDpiAwarenessContext(windows.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     if (windows.AttachConsole(windows.ATTACH_PARENT_PROCESS) != 0) {
         var fp: *windows.FILE = undefined;
-        windows.freopen_s(@ptrCast(&fp), "CONOUT$", "w", windows.stdout);
+        // windows.freopen_s(@ptrCast(&fp), "CONOUT$", "w", windows.stdout);
+
+        // 2. Fetch the actual stdout stream pointer at runtime (index 1 is stdout)
+        const c = struct {
+            extern "c" fn __acrt_iob_func(index: c_uint) ?*windows.FILE;
+        };
+        //* it also works?!
+        const stdout_stream = c.__acrt_iob_func(1);
+        _ = windows.freopen_s(@ptrCast(&fp), "CONOUT$", "w", stdout_stream);
     }
 }
 
