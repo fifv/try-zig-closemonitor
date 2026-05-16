@@ -5,7 +5,7 @@ pub fn main() void {
     try initWin32Console();
     // try initWin32Console2();
     std.log.debug("Hi", .{});
-    // try directlyIncludeWindowsH();
+    try directlyIncludeWindowsH();
     // try tryWin32();
 }
 
